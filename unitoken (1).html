@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>UniToken — University Token Platform</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#060b14;--ink2:#0d1424;--surface:#111827;--surface2:#1a2436;--surface3:#212f45;
+  --border:rgba(56,189,248,0.1);--border2:rgba(56,189,248,0.2);
+  --teal:#38bdf8;--teal2:#0ea5e9;--teal3:#0284c7;
+  --gold:#f59e0b;--gold2:#fbbf24;
+  --green:#10b981;--green2:#34d399;
+  --red:#ef4444;--red2:#f87171;
+  --purple:#8b5cf6;--purple2:#a78bfa;
+  --text:#f1f5f9;--text2:#94a3b8;--text3:#475569;--text4:#334155;
+  --glow:0 0 24px rgba(56,189,248,0.2);
+  --glow-gold:0 0 24px rgba(245,158,11,0.2);
+  --radius:12px;
+}
+html,body{height:100%;background:var(--ink);color:var(--text);font-family:'JetBrains Mono',monospace;overflow-x:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--ink2)}::-webkit-scrollbar-thumb{background:var(--teal3);border-radius:2px}
+
+/* ── LAYOUT ── */
+#app{display:flex;height:100vh;overflow:hidden}
+.sidebar{
+  width:260px;min-width:260px;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:relative;z-index:20;
+  transition:width .25s ease;
+}
+.main{flex:1;overflow-y:auto}
+
+/* ── SIDEBAR ── */
+.sb-logo{padding:24px 20px;border-bottom:1px solid var(--border)}
+.logo-mark{
+  font-family:'Syne',sans-serif;font-size:22px;font-weight:800;
+  background:linear-gradient(135deg,var(--teal),var(--purple2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:-0.5px;
+}
+.logo-sub{font-size:9px;color:var(--text3);letter-spacing:3px;text-transform:uppercase;margin-top:3px}
+.sb-nav{flex:1;padding:12px 8px;overflow-y:auto}
+.nav-group-label{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--text4);padding:10px 12px 4px}
+.nav-btn{
+  display:flex;align-items:center;gap:10px;
+  width:100%;padding:9px 12px;border-radius:9px;
+  border:none;background:transparent;
+  color:var(--text2);font-family:'JetBrains Mono',monospace;
+  font-size:11.5px;cursor:pointer;transition:all .15s;
+  text-align:left;margin-bottom:2px;
+}
+.nav-btn:hover{background:var(--surface2);color:var(--text)}
+.nav-btn.active{background:rgba(56,189,248,0.1);color:var(--teal);border:1px solid rgba(56,189,248,0.15)}
+.nav-icon{width:18px;text-align:center;flex-shrink:0;font-size:13px}
+.nav-badge{margin-left:auto;background:var(--teal2);color:var(--ink);font-size:9px;font-weight:700;padding:2px 6px;border-radius:8px}
+.nav-badge.gold{background:var(--gold)}
+.sb-wallet{
+  padding:14px;border-top:1px solid var(--border);
+  display:flex;flex-direction:column;gap:10px;
+}
+.wallet-row{display:flex;align-items:center;gap:10px}
+.avatar{
+  width:38px;height:38px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--teal2),var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:16px;font-weight:700;
+}
+.wallet-info{min-width:0;flex:1}
+.wallet-name{font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wallet-addr{font-size:9px;color:var(--teal);margin-top:1px}
+.wallet-role{font-size:9px;color:var(--text3)}
+.connect-btn{
+  width:100%;padding:9px;border-radius:9px;border:1px solid var(--border2);
+  background:rgba(56,189,248,0.07);color:var(--teal);
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+  cursor:pointer;transition:all .15s;letter-spacing:1px;
+}
+.connect-btn:hover{background:rgba(56,189,248,0.15);box-shadow:var(--glow)}
+.connect-btn.connected{background:rgba(16,185,129,0.08);color:var(--green);border-color:rgba(16,185,129,0.2)}
+
+/* ── PAGE ── */
+.ph{padding:28px 36px 0;display:flex;justify-content:space-between;align-items:flex-start}
+.ph-title{font-family:'Syne',sans-serif;font-size:30px;font-weight:700;line-height:1;color:var(--text)}
+.ph-sub{font-size:10px;color:var(--text3);margin-top:5px;letter-spacing:1px}
+.pb{padding:22px 36px 40px}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;position:relative;overflow:hidden;
+}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.sc-teal::before{background:linear-gradient(90deg,var(--teal2),transparent)}
+.sc-gold::before{background:linear-gradient(90deg,var(--gold),transparent)}
+.sc-green::before{background:linear-gradient(90deg,var(--green),transparent)}
+.sc-purple::before{background:linear-gradient(90deg,var(--purple),transparent)}
+.stat-label{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3)}
+.stat-val{font-family:'Syne',sans-serif;font-size:36px;font-weight:700;line-height:1.1;margin:4px 0 2px}
+.sv-teal{color:var(--teal)}
+.sv-gold{color:var(--gold)}
+.sv-green{color:var(--green)}
+.sv-purple{color:var(--purple2)}
+.stat-delta{font-size:9px;color:var(--green)}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.span2{grid-column:span 2}
+
+/* ── CARD ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card-title{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card-action{margin-left:auto;font-size:10px;color:var(--teal);cursor:pointer;letter-spacing:0}
+.card-action:hover{text-decoration:underline}
+
+/* ── CONTRACT PANEL ── */
+.contract-panel{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:20px;
+  position:relative;overflow:hidden;
+}
+.contract-panel::after{
+  content:attr(data-label);
+  position:absolute;right:16px;top:14px;
+  font-family:'Syne',sans-serif;font-size:10px;font-weight:700;
+  color:rgba(56,189,248,0.25);letter-spacing:2px;text-transform:uppercase;
+}
+.contract-addr{
+  font-size:10px;color:var(--teal);
+  background:rgba(56,189,248,0.07);
+  padding:5px 10px;border-radius:6px;
+  display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+  margin-bottom:14px;border:1px solid rgba(56,189,248,0.15);
+  transition:all .15s;
+}
+.contract-addr:hover{background:rgba(56,189,248,0.13)}
+.contract-name{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:2px}
+.fn-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.fn-row{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:9px;padding:12px 14px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.fn-name{font-size:11px;font-weight:700;color:var(--text);min-width:140px}
+.fn-type{font-size:9px;padding:2px 7px;border-radius:5px;font-weight:700}
+.fn-read{background:rgba(16,185,129,0.12);color:var(--green)}
+.fn-write{background:rgba(239,68,68,0.12);color:var(--red2)}
+.fn-result{font-size:11px;color:var(--teal);flex:1;text-align:right;word-break:break-all}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:22px}
+.tab{
+  padding:9px 16px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+  border:none;background:transparent;color:var(--text3);cursor:pointer;
+  border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;
+  font-family:'JetBrains Mono',monospace;
+}
+.tab:hover{color:var(--text2)}
+.tab.active{color:var(--teal);border-bottom-color:var(--teal)}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:11px}
+thead th{
+  text-align:left;padding:9px 12px;
+  font-size:8px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--text3);border-bottom:1px solid var(--border);font-weight:400;
+}
+tbody td{padding:11px 12px;border-bottom:1px solid rgba(56,189,248,0.04);color:var(--text2)}
+tbody tr:hover td{background:rgba(56,189,248,0.03);color:var(--text)}
+tbody tr:last-child td{border:none}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:5px;font-size:9px;font-weight:700;letter-spacing:.5px}
+.b-teal{background:rgba(56,189,248,0.12);color:var(--teal)}
+.b-gold{background:rgba(245,158,11,0.12);color:var(--gold)}
+.b-green{background:rgba(16,185,129,0.12);color:var(--green)}
+.b-red{background:rgba(239,68,68,0.12);color:var(--red2)}
+.b-purple{background:rgba(139,92,246,0.12);color:var(--purple2)}
+.b-gray{background:rgba(71,85,105,0.2);color:var(--text3)}
+
+/* ── BTNS ── */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:9px 16px;border-radius:9px;border:none;
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+  cursor:pointer;transition:all .15s;letter-spacing:.3px;
+}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.bp{background:var(--teal2);color:var(--ink)}
+.bp:hover:not(:disabled){background:var(--teal);box-shadow:var(--glow);transform:translateY(-1px)}
+.bo{background:transparent;color:var(--teal);border:1px solid rgba(56,189,248,0.25)}
+.bo:hover:not(:disabled){background:rgba(56,189,248,0.1)}
+.bg{background:transparent;color:var(--text2)}
+.bg:hover:not(:disabled){background:var(--surface2);color:var(--text)}
+.bgs{background:rgba(16,185,129,0.12);color:var(--green);border:1px solid rgba(16,185,129,0.2)}
+.bgs:hover:not(:disabled){background:rgba(16,185,129,0.2)}
+.bdr{background:rgba(239,68,68,0.12);color:var(--red2);border:1px solid rgba(239,68,68,0.2)}
+.btn-sm{padding:6px 12px;font-size:10px}
+.btn-xs{padding:4px 9px;font-size:9px}
+.w100{width:100%}
+
+/* ── FORMS ── */
+.fg{margin-bottom:14px}
+.fl{display:block;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:5px}
+.fi{
+  width:100%;background:var(--surface2);
+  border:1px solid var(--border);border-radius:8px;
+  padding:9px 13px;color:var(--text);
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  outline:none;transition:border-color .15s;
+}
+.fi:focus{border-color:var(--teal2)}
+.fi::placeholder{color:var(--text4)}
+select.fi option{background:var(--surface2)}
+textarea.fi{resize:vertical;min-height:72px}
+
+/* ── PROGRESS ── */
+.progress{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;border-radius:2px;transition:width .5s ease}
+.pf-teal{background:linear-gradient(90deg,var(--teal2),var(--teal))}
+.pf-green{background:linear-gradient(90deg,var(--green),var(--green2))}
+.pf-gold{background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.pf-red{background:var(--red)}
+
+/* ── ALERTS ── */
+.alert{padding:10px 14px;border-radius:9px;font-size:10px;display:flex;gap:8px;align-items:flex-start;margin-bottom:14px;line-height:1.5}
+.a-info{background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.18);color:var(--teal)}
+.a-warn{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.18);color:var(--gold)}
+.a-success{background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.18);color:var(--green)}
+.a-err{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.18);color:var(--red2)}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:999;padding:20px}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:26px;width:100%;max-width:460px;position:relative}
+.modal-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;margin-bottom:3px}
+.modal-sub{font-size:10px;color:var(--text3);margin-bottom:18px}
+.modal-x{position:absolute;top:14px;right:14px;background:transparent;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:2px 6px}
+.modal-x:hover{color:var(--text)}
+
+/* ── TOAST ── */
+#toasts{position:fixed;bottom:22px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:11px 16px;
+  font-size:11px;color:var(--text);
+  display:flex;align-items:center;gap:8px;
+  min-width:240px;max-width:340px;
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+  animation:toastIn .2s ease;
+}
+.toast.ok{border-color:rgba(16,185,129,.3)}
+.toast.err{border-color:rgba(239,68,68,.3)}
+.toast.warn{border-color:rgba(245,158,11,.3)}
+@keyframes toastIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── CHAIN BADGE ── */
+.chain-live{display:inline-flex;align-items:center;gap:5px;font-size:9px;color:var(--green);background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);padding:3px 9px;border-radius:20px}
+.dot-live{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── TOKEN CARD ── */
+.token-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;
+  transition:all .2s;position:relative;overflow:hidden;
+  cursor:default;
+}
+.token-card::after{
+  content:attr(data-sym);position:absolute;right:-4px;top:-6px;
+  font-family:'Syne',sans-serif;font-size:68px;font-weight:800;
+  color:rgba(56,189,248,.03);pointer-events:none;line-height:1;
+}
+.token-card:hover{border-color:rgba(56,189,248,.25);transform:translateY(-2px)}
+.ti{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:17px;font-weight:700;flex-shrink:0}
+
+/* ── LANDING ── */
+#landing{min-height:100vh;background:var(--ink);overflow-y:auto}
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:60px 24px;text-align:center;position:relative;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%,rgba(56,189,248,.07),transparent 65%),
+    radial-gradient(ellipse 60% 40% at 80% 90%,rgba(139,92,246,.05),transparent 60%);
+}
+.hero-grid{
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;
+  background-image:linear-gradient(rgba(56,189,248,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.04) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at center,black 20%,transparent 65%);
+}
+.hero-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.2);
+  color:var(--teal);padding:6px 16px;border-radius:20px;
+  font-size:9px;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:28px;
+}
+.hero-h1{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(56px,9vw,108px);font-weight:800;line-height:.9;
+  letter-spacing:-3px;color:var(--text);margin-bottom:22px;
+}
+.hero-h1 span{
+  background:linear-gradient(135deg,var(--teal),var(--purple2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero-desc{font-size:14px;color:var(--text2);max-width:500px;line-height:1.8;margin-bottom:36px;font-family:serif}
+.hero-ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hero-stats{display:flex;gap:52px;margin-top:70px;padding-top:44px;border-top:1px solid var(--border)}
+.hs-num{font-family:'Syne',sans-serif;font-size:38px;font-weight:700;color:var(--teal);display:block}
+.hs-lbl{font-size:9px;color:var(--text3);letter-spacing:2px;text-transform:uppercase}
+.features{padding:80px 40px;max-width:1100px;margin:0 auto}
+.feat-head{text-align:center;margin-bottom:44px}
+.feat-head h2{font-family:'Syne',sans-serif;font-size:42px;font-weight:700}
+.feat-head p{font-size:11px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+.cta-footer{text-align:center;padding:60px 24px 80px;border-top:1px solid var(--border)}
+.cta-footer h2{font-family:'Syne',sans-serif;font-size:36px;font-weight:700;margin-bottom:20px}
+
+/* ── TX HASH ── */
+.txhash{font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;cursor:pointer}
+.txhash:hover{color:var(--teal)}
+
+/* ── LOADING SPINNER ── */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:currentColor;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── MISC ── */
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+.flex{display:flex}.aic{align-items:center}.jb{justify-content:space-between}
+.gap2{gap:8px}.gap3{gap:12px}.gap4{gap:16px}
+.mb3{margin-bottom:12px}.mb4{margin-bottom:16px}.mb5{margin-bottom:20px}.mt4{margin-top:16px}
+.frow{display:flex;gap:12px}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* ── CODE BLOCK ── */
+.codeblock{background:var(--ink2);border:1px solid var(--border);border-radius:9px;padding:14px;overflow-x:auto;margin-top:10px}
+.codeblock pre{font-size:10px;color:var(--teal);line-height:1.7;white-space:pre-wrap;word-break:break-all}
+
+/* ── NETWORK SWITCH ── */
+.net-warn{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);
+  color:var(--gold);padding:9px 14px;border-radius:9px;
+  font-size:10px;margin-bottom:16px;
+}
+
+@media(max-width:900px){
+  .sidebar{width:52px;min-width:52px}
+  .sb-logo,.logo-sub,.nav-group-label,.nav-btn span,.wallet-info,.nav-badge{display:none}
+  .nav-btn{justify-content:center}
+  .sb-wallet{align-items:center}
+  .avatar{margin:0 auto}
+  .connect-btn{display:none}
+  .ph,.pb{padding-left:18px;padding-right:18px}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .g3,.g4{grid-template-columns:1fr}
+  .g2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="toasts"></div>
+<div id="root"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// CONTRACT ADDRESSES & ABIs
+// ══════════════════════════════════════════════════════════════════
+const CONTRACTS = {
+  SimpleStorage: {
+    address: "0x021339678e02C9A33A79aC23b0660477CC7D2aFF",
+    abi: [
+      "function store(uint256 num) public",
+      "function retrieve() public view returns (uint256)",
+      // Also support set/get variants
+      "function set(uint256 x) public",
+      "function get() public view returns (uint256)",
+    ],
+    explorerUrl: "https://explorer-mezame.shardeum.org/address/0x021339678e02C9A33A79aC23b0660477CC7D2aFF"
+  },
+  SimpleToken: {
+    address: "0x0aaBf62eDbb25d3D7778Bcd03A589eb1CCc4c412",
+    abi: [
+      "function name() public view returns (string)",
+      "function symbol() public view returns (string)",
+      "function decimals() public view returns (uint8)",
+      "function totalSupply() public view returns (uint256)",
+      "function balanceOf(address account) public view returns (uint256)",
+      "function transfer(address to, uint256 amount) public returns (bool)",
+      "function allowance(address owner, address spender) public view returns (uint256)",
+      "function approve(address spender, uint256 amount) public returns (bool)",
+      "function transferFrom(address from, address to, uint256 amount) public returns (bool)",
+      "function mint(address to, uint256 amount) public",
+      "function burn(uint256 amount) public",
+      "event Transfer(address indexed from, address indexed to, uint256 value)",
+    ],
+    explorerUrl: "https://explorer-mezame.shardeum.org/address/0x0aaBf62eDbb25d3D7778Bcd03A589eb1CCc4c412"
+  }
+};
+
+// Shardeum Mezame network
+const SHARDEUM_NETWORK = {
+  chainId: "0x1F92", // 8082
+  chainName: "Shardeum Mezame",
+  rpcUrls: ["https://api-mezame.shardeum.org"],
+  nativeCurrency: { name: "SHM", symbol: "SHM", decimals: 18 },
+  blockExplorerUrls: ["https://explorer-mezame.shardeum.org"]
+};
+
+// ══════════════════════════════════════════════════════════════════
+// SUPABASE  (replace with your project URL + anon key)
+// ══════════════════════════════════════════════════════════════════
+const SB_URL  = "https://YOUR_PROJECT.supabase.co";
+const SB_KEY  = "YOUR_ANON_KEY";
+const sbConfigured = !SB_URL.includes("YOUR_PROJECT");
+
+async function sbInsert(table, payload) {
+  if (!sbConfigured) return { error: null };
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/${table}`, {
+      method: "POST",
+      headers: { "Content-Type":"application/json", apikey:SB_KEY, Authorization:`Bearer ${SB_KEY}`, Prefer:"return=minimal" },
+      body: JSON.stringify(payload)
+    });
+    return r.ok ? { error: null } : { error: await r.text() };
+  } catch(e) { return { error: e.message }; }
+}
+
+async function sbSelect(table) {
+  if (!sbConfigured) return { data: [], error: null };
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/${table}?select=*`, {
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+    });
+    const data = await r.json();
+    return { data: Array.isArray(data) ? data : [], error: null };
+  } catch(e) { return { data: [], error: e.message }; }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════
+let STATE = {
+  page: "landing",
+  activeNav: "dashboard",
+  wallet: null,
+  walletShort: null,
+  provider: null,
+  signer: null,
+  chainId: null,
+  isCorrectNetwork: false,
+  // Contract data
+  tokenName: "—",
+  tokenSymbol: "—",
+  tokenDecimals: 18,
+  tokenTotalSupply: "—",
+  tokenBalance: "0",
+  storageValue: "—",
+  // Supabase data
+  clubs: [
+    { id:"c1", name:"Blockchain Society", symbol:"BCS", supply:1000000, status:"active", members:142, desc:"Pioneering Web3 on campus" },
+    { id:"c2", name:"Robotics Club",      symbol:"ROBO", supply:500000, status:"active", members:89,  desc:"Building the future, one bot at a time" },
+    { id:"c3", name:"Debate Union",       symbol:"DBTU", supply:200000, status:"pending",members:67,  desc:"Where arguments become policies" },
+  ],
+  txHistory: [],
+  recentSbLogs: [],
+  // Merch store
+  cart: [],
+  orders: [],
+  merchFilter: "all",
+  buying: false,
+  // Loading states
+  loadingToken: false,
+  loadingStorage: false,
+  transferring: false,
+  minting: false,
+  burning: false,
+  storing: false,
+  // Modal
+  activeModal: null,
+};
+
+// ══════════════════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════════════════
+function toast(msg, type="ok") {
+  const el = document.createElement("div");
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${type==="ok"?"✓":type==="err"?"✕":"⚠"}</span><span>${msg}</span>`;
+  document.getElementById("toasts").appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// WALLET & CONTRACTS
+// ══════════════════════════════════════════════════════════════════
+async function connectWallet() {
+  if (!window.ethereum) { toast("MetaMask not detected. Please install it.", "err"); return; }
+  try {
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    STATE.wallet = accounts[0];
+    STATE.walletShort = accounts[0].slice(0,6)+"..."+accounts[0].slice(-4);
+    STATE.provider = new ethers.providers.Web3Provider(window.ethereum);
+    STATE.signer   = STATE.provider.getSigner();
+    const network  = await STATE.provider.getNetwork();
+    STATE.chainId  = network.chainId;
+    STATE.isCorrectNetwork = (network.chainId === 8082);
+    toast(`Wallet connected: ${STATE.walletShort}`);
+    await loadContractData();
+    render();
+  } catch(e) { toast(e.message, "err"); }
+}
+
+async function switchToShardeum() {
+  try {
+    await window.ethereum.request({ method: "wallet_addEthereumChain", params: [SHARDEUM_NETWORK] });
+    STATE.isCorrectNetwork = true;
+    render();
+  } catch(e) { toast(e.message, "err"); }
+}
+
+async function loadContractData() {
+  if (!STATE.provider) return;
+  STATE.loadingToken = true; STATE.loadingStorage = true; render();
+  try {
+    const tokenContract = new ethers.Contract(CONTRACTS.SimpleToken.address, CONTRACTS.SimpleToken.abi, STATE.provider);
+    const [name, symbol, decimals, totalSupply] = await Promise.all([
+      tokenContract.name().catch(()=>"UniToken"),
+      tokenContract.symbol().catch(()=>"CTK"),
+      tokenContract.decimals().catch(()=>18),
+      tokenContract.totalSupply().catch(()=>ethers.BigNumber.from(0)),
+    ]);
+    STATE.tokenName = name;
+    STATE.tokenSymbol = symbol;
+    STATE.tokenDecimals = decimals;
+    STATE.tokenTotalSupply = ethers.utils.formatUnits(totalSupply, decimals);
+    if (STATE.wallet) {
+      const bal = await tokenContract.balanceOf(STATE.wallet).catch(()=>ethers.BigNumber.from(0));
+      STATE.tokenBalance = ethers.utils.formatUnits(bal, decimals);
+    }
+    STATE.loadingToken = false;
+  } catch(e) {
+    STATE.tokenName = "UniToken"; STATE.tokenSymbol = "CTK";
+    STATE.loadingToken = false;
+    toast("Token: using fallback data (network or ABI mismatch)", "warn");
+  }
+  try {
+    const storageContract = new ethers.Contract(CONTRACTS.SimpleStorage.address, CONTRACTS.SimpleStorage.abi, STATE.provider);
+    const val = await storageContract.retrieve().catch(() => storageContract.get().catch(()=>ethers.BigNumber.from(0)));
+    STATE.storageValue = val.toString();
+    STATE.loadingStorage = false;
+  } catch(e) {
+    STATE.storageValue = "N/A";
+    STATE.loadingStorage = false;
+  }
+  render();
+}
+
+async function txTransfer(toAddr, amount) {
+  if (!STATE.signer) { toast("Connect wallet first", "warn"); return; }
+  STATE.transferring = true; render();
+  try {
+    const contract = new ethers.Contract(CONTRACTS.SimpleToken.address, CONTRACTS.SimpleToken.abi, STATE.signer);
+    const parsed = ethers.utils.parseUnits(amount, STATE.tokenDecimals);
+    const tx = await contract.transfer(toAddr, parsed);
+    toast(`Transfer submitted: ${tx.hash.slice(0,14)}...`);
+    await tx.wait();
+    toast(`✓ Transfer confirmed!`);
+    await sbInsert("reward_transactions", {
+      user_id: STATE.wallet, club_id: "c1",
+      amount: parseFloat(amount), reason: "Token Transfer",
+      transaction_hash: tx.hash
+    });
+    STATE.txHistory.unshift({ hash: tx.hash, type: "Transfer", amount, to: toAddr, time: new Date().toLocaleTimeString() });
+    await loadContractData();
+  } catch(e) { toast(e.reason || e.message, "err"); }
+  STATE.transferring = false; render();
+}
+
+async function txMint(toAddr, amount) {
+  if (!STATE.signer) { toast("Connect wallet first", "warn"); return; }
+  STATE.minting = true; render();
+  try {
+    const contract = new ethers.Contract(CONTRACTS.SimpleToken.address, CONTRACTS.SimpleToken.abi, STATE.signer);
+    const parsed = ethers.utils.parseUnits(amount, STATE.tokenDecimals);
+    const tx = await contract.mint(toAddr, parsed);
+    toast(`Mint submitted: ${tx.hash.slice(0,14)}...`);
+    await tx.wait();
+    toast(`✓ Minted ${amount} ${STATE.tokenSymbol}!`);
+    await sbInsert("reward_transactions", {
+      user_id: toAddr, club_id: "c1",
+      amount: parseFloat(amount), reason: "Proof-of-Participation Reward",
+      transaction_hash: tx.hash
+    });
+    STATE.txHistory.unshift({ hash: tx.hash, type: "Mint", amount, to: toAddr, time: new Date().toLocaleTimeString() });
+    await loadContractData();
+  } catch(e) { toast(e.reason || e.message, "err"); }
+  STATE.minting = false; render();
+}
+
+async function txBurn(amount) {
+  if (!STATE.signer) { toast("Connect wallet first", "warn"); return; }
+  STATE.burning = true; render();
+  try {
+    const contract = new ethers.Contract(CONTRACTS.SimpleToken.address, CONTRACTS.SimpleToken.abi, STATE.signer);
+    const parsed = ethers.utils.parseUnits(amount, STATE.tokenDecimals);
+    const tx = await contract.burn(parsed);
+    toast(`Burn submitted: ${tx.hash.slice(0,14)}...`);
+    await tx.wait();
+    toast(`✓ Burned ${amount} ${STATE.tokenSymbol}`);
+    STATE.txHistory.unshift({ hash: tx.hash, type: "Burn", amount, to: "—", time: new Date().toLocaleTimeString() });
+    await loadContractData();
+  } catch(e) { toast(e.reason || e.message, "err"); }
+  STATE.burning = false; render();
+}
+
+async function txStore(value) {
+  if (!STATE.signer) { toast("Connect wallet first", "warn"); return; }
+  STATE.storing = true; render();
+  try {
+    const contract = new ethers.Contract(CONTRACTS.SimpleStorage.address, CONTRACTS.SimpleStorage.abi, STATE.signer);
+    const tx = await contract.store(value).catch(() => contract.set(value));
+    toast(`Store submitted: ${tx.hash.slice(0,14)}...`);
+    await tx.wait();
+    STATE.storageValue = value;
+    toast(`✓ Stored value: ${value}`);
+    STATE.txHistory.unshift({ hash: tx.hash, type: "Store", amount: value, to: "SimpleStorage", time: new Date().toLocaleTimeString() });
+    render();
+  } catch(e) { toast(e.reason || e.message, "err"); }
+  STATE.storing = false; render();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════════════
+function shortNum(n) {
+  const x = parseFloat(n);
+  if (isNaN(x)) return n;
+  if (x >= 1e6) return (x/1e6).toFixed(2)+"M";
+  if (x >= 1e3) return (x/1e3).toFixed(1)+"K";
+  return x.toFixed(2);
+}
+function explorerLink(hash, type="tx") {
+  return `https://explorer-mezame.shardeum.org/${type}/${hash}`;
+}
+function copy(text) {
+  navigator.clipboard.writeText(text).then(() => toast("Copied!"));
+}
+
+// ══════════════════════════════════════════════════════════════════
+// RENDER ENGINE
+// ══════════════════════════════════════════════════════════════════
+function render() {
+  const root = document.getElementById("root");
+  if (STATE.page === "landing") { root.innerHTML = renderLanding(); attachLanding(); return; }
+  root.innerHTML = renderApp();
+  attachApp();
+}
+
+// ── LANDING ─────────────────────────────────────────────────────
+function renderLanding() {
+  return `
+  <div id="landing">
+    <div class="hero">
+      <div class="hero-grid"></div>
+      <div class="hero-pill"><span class="dot-live"></span> Shardeum Mezame Testnet · Powered by Supabase</div>
+      <h1 class="hero-h1">Uni<span>Token</span></h1>
+      <p class="hero-desc">A permissioned, non-custodial blockchain platform. University clubs deploy governance tokens on Shardeum — rewarding participation, enabling on-chain voting, and verifying achievements forever.</p>
+      <div class="hero-ctas">
+        <button class="btn bp" style="padding:13px 28px;font-size:13px" id="land-enter">Launch Platform →</button>
+        <button class="btn bo" style="padding:13px 28px;font-size:13px" id="land-contract" onclick="copy('${CONTRACTS.SimpleToken.address}')">Copy Token Address</button>
+      </div>
+      <div class="hero-stats">
+        ${[["10K+","Student Wallets"],["50+","University Clubs"],["1M+","Tokens Minted"],["~$0","Gas Per Tx"]].map(([n,l])=>`
+        <div style="text-align:center">
+          <span class="hs-num">${n}</span>
+          <span class="hs-lbl">${l}</span>
+        </div>`).join("")}
+      </div>
+    </div>
+    <div class="features">
+      <div class="feat-head">
+        <p>Platform Capabilities</p>
+        <h2>Built for campuses,<br>deployed on-chain</h2>
+      </div>
+      <div class="g3" style="gap:18px">
+        ${[
+          ["◈","Token Factory","Any club deploys an ERC-20 on Shardeum in under 2 min — no Solidity needed.","var(--teal)"],
+          ["★","Proof-of-Participation","Auto-mint tokens for events, volunteering hours, academic milestones & votes.","var(--gold)"],
+          ["◐","On-Chain Governance","Proposals + weighted voting via smart contracts. Fully transparent & immutable.","var(--purple2)"],
+          ["◙","FERPA/GDPR Ready","PII in Supabase with Row-Level Security. Only pseudonymous wallet addresses live on-chain.","var(--green)"],
+          ["⬡","Live Contracts","SimpleToken (ERC-20) & SimpleStorage deployed on Shardeum mezame testnet.","var(--teal)"],
+          ["▦","Real-Time Analytics","Supabase Realtime pushes live balance updates, tx feeds & vote counts.","var(--gold)"],
+        ].map(([i,t,d,c])=>`
+        <div class="card" style="border-top:2px solid ${c}">
+          <div style="font-size:22px;margin-bottom:10px;color:${c}">${i}</div>
+          <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:7px">${t}</div>
+          <div style="font-size:10px;color:var(--text3);line-height:1.7">${d}</div>
+        </div>`).join("")}
+      </div>
+      <!-- Contract addresses -->
+      <div class="g2 mt4" style="gap:16px">
+        ${["SimpleStorage","SimpleToken"].map(name=>`
+        <div class="contract-panel" data-label="${name}">
+          <div class="contract-name">${name}</div>
+          <div class="contract-addr" onclick="copy('${CONTRACTS[name].address}')">
+            <span>◈</span>${CONTRACTS[name].address.slice(0,20)}...${CONTRACTS[name].address.slice(-6)} <span style="font-size:9px;opacity:.6">copy</span>
+          </div>
+          <div style="font-size:10px;color:var(--text3);line-height:1.6">
+            ${name==="SimpleStorage"?"Stores and retrieves a uint256 value on Shardeum. Used for campus event counters, proposal IDs, and score tracking.":"ERC-20 token for UniToken ecosystem. Supports mint, burn, transfer, and balanceOf — fully integrated into the reward engine."}
+          </div>
+          <a href="${CONTRACTS[name].explorerUrl}" target="_blank" style="display:inline-flex;align-items:center;gap:5px;font-size:9px;color:var(--teal);text-decoration:none;margin-top:10px;letter-spacing:1px">
+            View on Explorer ↗
+          </a>
+        </div>`).join("")}
+      </div>
+    </div>
+    <div class="cta-footer">
+      <h2>Ready to tokenize your campus?</h2>
+      <button class="btn bp" style="padding:13px 30px;font-size:13px" id="land-enter2">Open Dashboard →</button>
+    </div>
+  </div>`;
+}
+function attachLanding() {
+  document.getElementById("land-enter").onclick  = () => { STATE.page="app"; render(); };
+  const e2 = document.getElementById("land-enter2");
+  if(e2) e2.onclick = () => { STATE.page="app"; render(); };
+}
+
+// ── APP SHELL ────────────────────────────────────────────────────
+function renderApp() {
+  const nav = STATE.activeNav;
+  const navItems = [
+    { id:"dashboard",    label:"Overview",        icon:"⌂",  group:"Student" },
+    { id:"tokens",       label:"My Tokens",       icon:"◈",  group:"Student" },
+    { id:"merch",        label:"Merch Store",     icon:"◫",  group:"Student", badge:"NEW", badgeClass:"gold" },
+    { id:"history",      label:"Tx History",      icon:"≡",  group:"Student" },
+    { id:"voting",       label:"Governance",      icon:"◐",  group:"Student", badge:"2" },
+    { id:"contracts",    label:"Live Contracts",  icon:"⬡",  group:"Blockchain", badge:"●", badgeClass:"gold" },
+    { id:"club-admin",   label:"Club Admin",      icon:"⚙",  group:"Admin" },
+    { id:"mint",         label:"Mint Rewards",    icon:"★",  group:"Admin" },
+    { id:"campus-admin", label:"Campus Admin",    icon:"◈◈", group:"Platform" },
+    { id:"compliance",   label:"Compliance",      icon:"◙",  group:"Platform" },
+  ];
+  const groups = ["Student","Blockchain","Admin","Platform"];
+  return `
+  <div id="app">
+    <aside class="sidebar">
+      <div class="sb-logo">
+        <div class="logo-mark">UniToken</div>
+        <div class="logo-sub">University Token Platform</div>
+      </div>
+      <nav class="sb-nav">
+        ${groups.map(g=>`
+          <div class="nav-group-label">${g}</div>
+          ${navItems.filter(n=>n.group===g).map(n=>`
+          <button class="nav-btn ${nav===n.id?"active":""}" data-nav="${n.id}">
+            <span class="nav-icon">${n.icon}</span>
+            <span>${n.label}</span>
+            ${n.badge?`<span class="nav-badge ${n.badgeClass||""}">${n.badge}</span>`:""}
+          </button>`).join("")}
+        `).join("")}
+      </nav>
+      <div class="sb-wallet">
+        ${STATE.wallet ? `
+        <div class="wallet-row">
+          <div class="avatar">A</div>
+          <div class="wallet-info">
+            <div class="wallet-name">Alex Chen</div>
+            <div class="wallet-addr">${STATE.walletShort}</div>
+            <div class="wallet-role">student · ${STATE.isCorrectNetwork?'<span style="color:var(--green)">Shardeum</span>':'<span style="color:var(--red2)">Wrong Network</span>'}</div>
+          </div>
+        </div>
+        <button class="connect-btn connected" id="load-contracts">↺ Refresh Data</button>
+        ` : `
+        <div class="wallet-row">
+          <div class="avatar" style="opacity:.4">?</div>
+          <div class="wallet-info">
+            <div class="wallet-name" style="color:var(--text3)">Not Connected</div>
+            <div class="wallet-role">connect MetaMask</div>
+          </div>
+        </div>
+        <button class="connect-btn" id="connect-wallet">⬡ Connect Wallet</button>
+        `}
+      </div>
+    </aside>
+    <div class="main" id="main-content">
+      ${renderPage()}
+    </div>
+  </div>
+  ${STATE.activeModal ? renderModal() : ""}`;
+}
+
+function renderPage() {
+  const n = STATE.activeNav;
+  if (n==="dashboard")    return renderDashboard();
+  if (n==="tokens")       return renderTokens();
+  if (n==="merch")        return renderMerch();
+  if (n==="history")      return renderHistory();
+  if (n==="voting")       return renderVoting();
+  if (n==="contracts")    return renderContracts();
+  if (n==="club-admin")   return renderClubAdmin();
+  if (n==="mint")         return renderMint();
+  if (n==="campus-admin") return renderCampusAdmin();
+  if (n==="compliance")   return renderCompliance();
+  return renderDashboard();
+}
+
+// ── DASHBOARD PAGE ───────────────────────────────────────────────
+function renderDashboard() {
+  const bal = parseFloat(STATE.tokenBalance)||0;
+  return `
+  <div class="ph mb4">
+    <div>
+      <div class="ph-title">Overview</div>
+      <div class="ph-sub"><span class="dot-live" style="display:inline-block;margin-right:6px"></span>
+        ${STATE.wallet ? STATE.walletShort : "No wallet connected"} ·
+        <span style="color:var(--gold)">Gold Member</span>
+      </div>
+    </div>
+    <div class="flex gap2 aic">
+      <span class="chain-live"><span class="dot-live"></span>Shardeum Mezame</span>
+      <button class="btn bp btn-sm" onclick="nav('contracts')">View Contracts ↗</button>
+    </div>
+  </div>
+  <div class="pb">
+    ${!STATE.wallet ? `<div class="alert a-warn">⚠ Connect your MetaMask wallet to load live on-chain data from the deployed contracts.</div>` : ""}
+    ${STATE.wallet && !STATE.isCorrectNetwork ? `<div class="net-warn">⚠ Wrong network detected. <button class="btn bgs btn-xs" style="margin-left:8px" onclick="switchToShardeum()">Switch to Shardeum</button></div>` : ""}
+
+    <div class="stats-grid">
+      ${[
+        { label:"Token Balance", val: STATE.loadingToken ? "…" : shortNum(STATE.tokenBalance)+" "+STATE.tokenSymbol, cls:"sc-teal", vcls:"sv-teal", delta:"Live from Shardeum" },
+        { label:"Total Supply",  val: STATE.loadingToken ? "…" : shortNum(STATE.tokenTotalSupply), cls:"sc-gold", vcls:"sv-gold", delta:STATE.tokenName },
+        { label:"Stored Value",  val: STATE.loadingStorage ? "…" : STATE.storageValue, cls:"sc-green", vcls:"sv-green", delta:"SimpleStorage contract" },
+        { label:"Clubs Joined",  val: "3", cls:"sc-purple", vcls:"sv-purple", delta:"Active member" },
+      ].map(s=>`
+      <div class="stat-card ${s.cls}">
+        <div class="stat-label">${s.label}</div>
+        <div class="stat-val ${s.vcls}" style="font-size:28px">${s.val}</div>
+        <div class="stat-delta">${s.delta}</div>
+      </div>`).join("")}
+    </div>
+
+    <div class="g2" style="gap:16px">
+      <div class="card">
+        <div class="card-title">Token Portfolio <span class="card-action" onclick="nav('tokens')">View all →</span></div>
+        ${[
+          { name:"Blockchain Society", sym:"BCS", bal:2450, color:"#0ea5e9" },
+          { name:"Robotics Club",      sym:"ROBO", bal:780,  color:"#10b981" },
+          { name:"Debate Union",       sym:"DBTU", bal:310,  color:"#f59e0b" },
+        ].map((t,i)=>`
+        <div class="flex aic gap3 mb3">
+          <div class="ti" style="background:linear-gradient(135deg,${t.color},${["#8b5cf6","#0ea5e9","#ef4444"][i]})">${t.sym[0]}</div>
+          <div style="flex:1">
+            <div class="flex jb" style="margin-bottom:5px">
+              <span style="font-size:11px;color:var(--text2)">${t.name}</span>
+              <span style="font-size:13px;font-weight:700">${t.bal.toLocaleString()} <span style="color:var(--text3);font-size:9px">${t.sym}</span></span>
+            </div>
+            <div class="progress"><div class="progress-fill ${["pf-teal","pf-green","pf-gold"][i]}" style="width:${Math.round(t.bal/3540*100)}%"></div></div>
+          </div>
+        </div>`).join("")}
+        <hr class="divider" style="margin:12px 0">
+        <div class="flex jb aic">
+          <span style="font-size:10px;color:var(--text3)">Live contract: ${CONTRACTS.SimpleToken.address.slice(0,14)}...</span>
+          <span class="badge b-teal">${STATE.tokenSymbol}</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Recent Transactions <span class="card-action" onclick="nav('history')">View all →</span></div>
+        ${STATE.txHistory.length === 0 ? `
+        <div style="text-align:center;padding:20px;color:var(--text3);font-size:11px">
+          No transactions yet.<br>Connect wallet & interact with contracts.
+        </div>` :
+        STATE.txHistory.slice(0,4).map(tx=>`
+        <div class="flex jb aic" style="padding:9px 0;border-bottom:1px solid var(--border)">
+          <div>
+            <div style="font-size:11px;margin-bottom:2px">${tx.type}</div>
+            <div class="txhash" onclick="window.open('${explorerLink(tx.hash)}','_blank')">${tx.hash.slice(0,20)}... ↗</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:12px;font-weight:700;color:var(--green)">+${tx.amount}</div>
+            <div style="font-size:9px;color:var(--text3)">${tx.time}</div>
+          </div>
+        </div>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── TOKENS PAGE ──────────────────────────────────────────────────
+function renderTokens() {
+  return `
+  <div class="ph mb4">
+    <div><div class="ph-title">My Tokens</div><div class="ph-sub">Live balances from Shardeum</div></div>
+  </div>
+  <div class="pb">
+    <div class="alert a-info">◈ Token contract: <strong>${CONTRACTS.SimpleToken.address}</strong> · Symbol: <strong>${STATE.tokenSymbol}</strong> · Decimals: ${STATE.tokenDecimals}</div>
+    <div class="g3 mb5">
+      ${[
+        { name:STATE.tokenName||"UniToken", sym:STATE.tokenSymbol||"CTK", bal:STATE.tokenBalance, c1:"#0ea5e9", c2:"#8b5cf6", live:true },
+        { name:"Blockchain Society", sym:"BCS", bal:"2,450", c1:"#0ea5e9", c2:"#8b5cf6" },
+        { name:"Robotics Club",      sym:"ROBO", bal:"780", c1:"#10b981", c2:"#0ea5e9" },
+        { name:"Debate Union",       sym:"DBTU", bal:"310", c1:"#f59e0b", c2:"#ef4444" },
+      ].map((t,i)=>`
+      <div class="token-card" data-sym="${t.sym}">
+        <div class="flex aic gap3">
+          <div class="ti" style="background:linear-gradient(135deg,${t.c1},${t.c2})">${t.sym[0]}</div>
+          ${t.live ? `<span class="badge b-green" style="font-size:8px">● LIVE</span>` : ""}
+        </div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-size:30px;font-weight:700">${STATE.loadingToken && t.live ? "…" : t.bal}</div>
+          <div style="font-size:11px;color:var(--text2)">${t.sym} · ${t.name}</div>
+          <div style="font-size:9px;color:var(--green);margin-top:2px">+120 this week</div>
+        </div>
+        <hr class="divider" style="margin:10px 0">
+        <div class="flex gap2">
+          <button class="btn btn-sm bo w100" onclick="openModal('burn','${t.sym}')">Burn</button>
+          <button class="btn btn-sm bp w100" onclick="openModal('transfer','${t.sym}')">Transfer</button>
+        </div>
+      </div>`).join("")}
+    </div>
+
+    <div class="card">
+      <div class="card-title">SimpleToken — Contract Info</div>
+      <div class="g4">
+        ${[
+          ["Contract", CONTRACTS.SimpleToken.address.slice(0,18)+"..."],
+          ["Name",     STATE.tokenName],
+          ["Symbol",   STATE.tokenSymbol],
+          ["Decimals", STATE.tokenDecimals],
+          ["Total Supply", shortNum(STATE.tokenTotalSupply)],
+          ["Your Balance", shortNum(STATE.tokenBalance)],
+          ["Network", "Shardeum Mezame"],
+          ["Standard", "ERC-20"],
+        ].map(([k,v])=>`
+        <div style="padding:10px;background:var(--surface2);border-radius:8px">
+          <div style="font-size:8px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">${k}</div>
+          <div style="font-size:12px;font-weight:700;color:var(--teal)">${v}</div>
+        </div>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── CONTRACTS PAGE (main feature) ────────────────────────────────
+function renderContracts() {
+  return `
+  <div class="ph mb4">
+    <div>
+      <div class="ph-title">Live Contracts</div>
+      <div class="ph-sub">Interact directly with SimpleStorage & SimpleToken on Shardeum Mezame</div>
+    </div>
+    <div class="flex gap2">
+      ${STATE.wallet ? `<span class="chain-live"><span class="dot-live"></span>Connected</span>` : `<button class="btn bp btn-sm" onclick="connectWallet()">Connect Wallet</button>`}
+    </div>
+  </div>
+  <div class="pb">
+    ${!STATE.wallet ? `<div class="alert a-warn">⚠ Connect MetaMask to interact with the live contracts on Shardeum Mezame.</div>` : ""}
+    ${STATE.wallet && !STATE.isCorrectNetwork ? `<div class="net-warn">⚠ Wrong network. <button class="btn bgs btn-xs" style="margin-left:8px" onclick="switchToShardeum()">Switch to Shardeum Mezame (8082)</button></div>` : ""}
+
+    <!-- SimpleToken -->
+    <div class="contract-panel mb5" data-label="SimpleToken">
+      <div class="flex aic gap3 mb3">
+        <div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--teal2),var(--purple));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:16px;font-weight:700">T</div>
+        <div>
+          <div class="contract-name">${STATE.tokenName} (${STATE.tokenSymbol})</div>
+          <div class="contract-addr" onclick="copy('${CONTRACTS.SimpleToken.address}')">
+            ◈ ${CONTRACTS.SimpleToken.address} <span style="font-size:9px;opacity:.5">copy</span>
+          </div>
+        </div>
+        <a href="${CONTRACTS.SimpleToken.explorerUrl}" target="_blank" class="btn bo btn-xs" style="margin-left:auto">Explorer ↗</a>
+      </div>
+
+      <!-- Read Functions -->
+      <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Read Functions</div>
+      <div class="fn-list mb4">
+        ${[
+          ["name()",         "read", STATE.tokenName],
+          ["symbol()",       "read", STATE.tokenSymbol],
+          ["decimals()",     "read", STATE.tokenDecimals],
+          ["totalSupply()",  "read", shortNum(STATE.tokenTotalSupply)+" "+STATE.tokenSymbol],
+          ["balanceOf(you)", "read", shortNum(STATE.tokenBalance)+" "+STATE.tokenSymbol],
+        ].map(([fn,type,res])=>`
+        <div class="fn-row">
+          <span class="fn-name">${fn}</span>
+          <span class="fn-type fn-read">${type}</span>
+          <span class="fn-result">${STATE.loadingToken?"<span class='spin'></span>":res}</span>
+          <button class="btn bg btn-xs" onclick="loadContractData()">↺</button>
+        </div>`).join("")}
+      </div>
+
+      <!-- Write Functions -->
+      <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Write Functions</div>
+      <div class="g2" style="gap:14px">
+        <!-- Transfer -->
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:14px">
+          <div style="font-size:11px;font-weight:700;margin-bottom:10px;color:var(--text)">transfer(address, uint256)</div>
+          <div class="fg">
+            <label class="fl">Recipient Address</label>
+            <input class="fi" id="transfer-to" placeholder="0x..." />
+          </div>
+          <div class="fg">
+            <label class="fl">Amount (${STATE.tokenSymbol})</label>
+            <input class="fi" id="transfer-amt" type="number" placeholder="10" />
+          </div>
+          <button class="btn bp w100" id="btn-transfer" onclick="handleTransfer()" ${STATE.transferring||!STATE.wallet?"disabled":""}>
+            ${STATE.transferring?`<span class="spin"></span> Sending...`:"⟶ Transfer"}
+          </button>
+        </div>
+
+        <!-- Mint -->
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:14px">
+          <div style="font-size:11px;font-weight:700;margin-bottom:10px;color:var(--text)">mint(address, uint256) <span class="badge b-gold" style="font-size:8px">OWNER</span></div>
+          <div class="fg">
+            <label class="fl">Recipient Address</label>
+            <input class="fi" id="mint-to" placeholder="0x... (or your address)" />
+          </div>
+          <div class="fg">
+            <label class="fl">Amount (${STATE.tokenSymbol})</label>
+            <input class="fi" id="mint-amt" type="number" placeholder="100" />
+          </div>
+          <button class="btn bgs w100" id="btn-mint" onclick="handleMint()" ${STATE.minting||!STATE.wallet?"disabled":""}>
+            ${STATE.minting?`<span class="spin"></span> Minting...`:"◈ Mint Tokens"}
+          </button>
+        </div>
+
+        <!-- Burn -->
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:14px">
+          <div style="font-size:11px;font-weight:700;margin-bottom:10px;color:var(--text)">burn(uint256)</div>
+          <div class="fg">
+            <label class="fl">Amount to Burn</label>
+            <input class="fi" id="burn-amt" type="number" placeholder="50" />
+          </div>
+          <div style="font-size:9px;color:var(--text3);margin-bottom:10px;line-height:1.5">
+            Burns tokens from your wallet. Irreversible. Used to redeem for campus credits.
+          </div>
+          <button class="btn bdr w100" id="btn-burn" onclick="handleBurn()" ${STATE.burning||!STATE.wallet?"disabled":""}>
+            ${STATE.burning?`<span class="spin"></span> Burning...`:"◆ Burn Tokens"}
+          </button>
+        </div>
+
+        <!-- Approve (readonly UI) -->
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:14px">
+          <div style="font-size:11px;font-weight:700;margin-bottom:10px;color:var(--text)">approve(spender, amount)</div>
+          <div style="font-size:10px;color:var(--text3);line-height:1.6">
+            Allows a spender (e.g., a governance contract) to spend your tokens on your behalf. Required before <code style="color:var(--teal)">transferFrom</code> calls.
+          </div>
+          <button class="btn bo w100 mt4" onclick="toast('approve() coming soon — use Remix or Hardhat for now', 'warn')">
+            Approve Spender
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SimpleStorage -->
+    <div class="contract-panel" data-label="SimpleStorage">
+      <div class="flex aic gap3 mb3">
+        <div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--green),var(--teal2));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:16px;font-weight:700">S</div>
+        <div>
+          <div class="contract-name">SimpleStorage</div>
+          <div class="contract-addr" onclick="copy('${CONTRACTS.SimpleStorage.address}')">
+            ◈ ${CONTRACTS.SimpleStorage.address} <span style="font-size:9px;opacity:.5">copy</span>
+          </div>
+        </div>
+        <a href="${CONTRACTS.SimpleStorage.explorerUrl}" target="_blank" class="btn bo btn-xs" style="margin-left:auto">Explorer ↗</a>
+      </div>
+
+      <div class="g2" style="gap:14px">
+        <!-- Retrieve -->
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:14px">
+          <div style="font-size:11px;font-weight:700;margin-bottom:4px;color:var(--text)">retrieve() / get()</div>
+          <span class="fn-type fn-read" style="font-size:9px;margin-bottom:10px;display:inline-block">read</span>
+          <div style="background:var(--surface3);border-radius:8px;padding:12px;text-align:center;margin:10px 0">
+            <div style="font-size:9px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">Current Value</div>
+            <div style="font-family:'Syne',sans-serif;font-size:36px;font-weight:700;color:var(--green)">
+              ${STATE.loadingStorage ? `<span class="spin"></span>` : STATE.storageValue}
+            </div>
+          </div>
+          <button class="btn bgs w100" onclick="loadContractData()">↺ Read Value</button>
+        </div>
+
+        <!-- Store -->
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:14px">
+          <div style="font-size:11px;font-weight:700;margin-bottom:10px;color:var(--text)">store(uint256) / set(uint256)</div>
+          <span class="fn-type fn-write" style="font-size:9px;margin-bottom:10px;display:inline-block">write · costs gas</span>
+          <div class="fg" style="margin-top:10px">
+            <label class="fl">Value to Store</label>
+            <input class="fi" id="store-val" type="number" placeholder="42" />
+          </div>
+          <div style="font-size:9px;color:var(--text3);margin-bottom:10px;line-height:1.5">
+            Stores any uint256. Used in UniToken for event counters, student IDs, and proposal nonces.
+          </div>
+          <button class="btn bp w100" id="btn-store" onclick="handleStore()" ${STATE.storing||!STATE.wallet?"disabled":""}>
+            ${STATE.storing?`<span class="spin"></span> Storing...`:"⬡ Store Value"}
+          </button>
+        </div>
+      </div>
+
+      <!-- ABI display -->
+      <div style="margin-top:14px">
+        <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Contract ABI (Human-Readable)</div>
+        <div class="codeblock">
+          <pre>// SimpleStorage
+function store(uint256 num) public
+function retrieve() public view returns (uint256)
+
+// SimpleToken (ERC-20 + Mint/Burn)
+function name() public view returns (string)
+function symbol() public view returns (string)
+function decimals() public view returns (uint8)
+function totalSupply() public view returns (uint256)
+function balanceOf(address) public view returns (uint256)
+function transfer(address to, uint256 amount) public returns (bool)
+function approve(address spender, uint256 amount) public returns (bool)
+function transferFrom(address from, address to, uint256 amount) public returns (bool)
+function mint(address to, uint256 amount) public   // owner only
+function burn(uint256 amount) public               // any holder</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent on-chain txs from this session -->
+    ${STATE.txHistory.length > 0 ? `
+    <div class="card mt4">
+      <div class="card-title">Session Transactions (on-chain)</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Type</th><th>Amount</th><th>To / Target</th><th>Time</th><th>Tx Hash</th></tr></thead>
+          <tbody>
+            ${STATE.txHistory.map(tx=>`
+            <tr>
+              <td><span class="badge ${tx.type==="Mint"?"b-green":tx.type==="Burn"?"b-red":tx.type==="Store"?"b-teal":"b-purple"}">${tx.type}</span></td>
+              <td style="font-weight:700;color:var(--green)">${tx.amount}</td>
+              <td style="font-size:10px;color:var(--text3)">${tx.to.slice(0,20)}${tx.to.length>20?"...":""}</td>
+              <td style="color:var(--text3)">${tx.time}</td>
+              <td class="txhash" onclick="window.open('${explorerLink(tx.hash)}','_blank')">${tx.hash.slice(0,18)}... ↗</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>` : ""}
+  </div>`;
+}
+
+// ── MINT PAGE ────────────────────────────────────────────────────
+function renderMint() {
+  return `
+  <div class="ph mb4">
+    <div><div class="ph-title">Mint Rewards</div><div class="ph-sub">Issue tokens via SimpleToken.mint() for Proof-of-Participation events</div></div>
+  </div>
+  <div class="pb">
+    <div class="alert a-info">◈ Minting calls <code>mint(address, uint256)</code> on <strong>${CONTRACTS.SimpleToken.address.slice(0,20)}...</strong> — logged to Supabase after confirmation.</div>
+    ${!sbConfigured?`<div class="alert a-warn">⚠ Supabase not configured. Transactions will still go on-chain but won't be logged to the database.</div>`:""}
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Issue Token Reward</div>
+        <div class="fg">
+          <label class="fl">Student Wallet Address *</label>
+          <input class="fi" id="pop-to" placeholder="0x..." value="${STATE.wallet||""}" />
+        </div>
+        <div class="fg">
+          <label class="fl">Token Amount *</label>
+          <input class="fi" id="pop-amt" type="number" placeholder="10" />
+        </div>
+        <div class="fg">
+          <label class="fl">Participation Reason</label>
+          <select class="fi" id="pop-reason">
+            ${["Event Attendance (+10)","Volunteering Hour (+5)","Academic Achievement (+50)","Content Creation (+15)","Governance Vote (+5)","Special Award (custom)"].map(r=>`<option>${r}</option>`).join("")}
+          </select>
+        </div>
+        <button class="btn bp w100" onclick="handleMintPop()" ${STATE.minting||!STATE.wallet?"disabled":""}>
+          ${STATE.minting?`<span class="spin"></span> Minting on Shardeum...`:"◈ Mint via SimpleToken"}
+        </button>
+        ${!STATE.wallet?`<div style="font-size:10px;color:var(--text3);text-align:center;margin-top:8px">Connect wallet to enable minting</div>`:""}
+      </div>
+
+      <div class="card">
+        <div class="card-title">PoP Distribution Rules</div>
+        ${[
+          ["Event Attendance",     10, true,  "pf-teal"],
+          ["Volunteering (hr)",    5,  true,  "pf-green"],
+          ["Academic Achievement", 50, true,  "pf-gold"],
+          ["Content Creation",     15, false, "pf-teal"],
+          ["Governance Vote",      5,  true,  "pf-green"],
+        ].map(([label,n,on,cls])=>`
+        <div class="flex jb aic" style="padding:10px 0;border-bottom:1px solid var(--border)">
+          <div>
+            <div style="font-size:11px">${label}</div>
+            <div style="font-size:9px;color:var(--text3)">+${n} ${STATE.tokenSymbol} per action</div>
+          </div>
+          <div class="flex aic gap2">
+            <div class="progress" style="width:60px">
+              <div class="progress-fill ${cls}" style="width:${n/50*100}%"></div>
+            </div>
+            <span class="badge ${on?"b-green":"b-gray"}">${on?"ON":"OFF"}</span>
+          </div>
+        </div>`).join("")}
+        <div style="margin-top:12px;font-size:10px;color:var(--text3);line-height:1.6">
+          Each rule triggers <code style="color:var(--teal)">SimpleToken.mint(studentAddr, amount)</code> and logs to Supabase <code style="color:var(--teal)">reward_transactions</code>.
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── MERCH STORE ──────────────────────────────────────────────────
+const MERCH_CATALOG = [
+  // Apparel
+  { id:"m1",  name:"UniToken Hoodie",         cat:"apparel",     price:400,  emoji:"🧥", desc:"Premium heavyweight hoodie. Embroidered UniToken logo on chest. Unisex fit.", stock:12, hot:true  },
+  { id:"m2",  name:"Blockchain Society Tee",  cat:"apparel",     price:150,  emoji:"👕", desc:"100% organic cotton. Bold BCS crest print on front. Available S–XXL.",       stock:30, hot:false },
+  { id:"m3",  name:"Campus Cap",              cat:"apparel",     price:200,  emoji:"🧢", desc:"6-panel structured cap with UniToken emblem. One size fits all.",             stock:20, hot:false },
+  { id:"m4",  name:"Varsity Jacket",          cat:"apparel",     price:900,  emoji:"🥼", desc:"Limited edition. Snap buttons, ribbed cuffs, UniToken back-patch.",           stock:5,  hot:true  },
+  // Accessories
+  { id:"m5",  name:"Enamel Pin Set (3pcs)",   cat:"accessories", price:80,   emoji:"📌", desc:"3 collectible enamel pins: UniToken logo, chain link, graduation cap.",       stock:50, hot:false },
+  { id:"m6",  name:"Tote Bag",                cat:"accessories", price:120,  emoji:"👜", desc:"Natural canvas tote. 'Study Hard, Token Harder' print. Eco-friendly.",        stock:40, hot:false },
+  { id:"m7",  name:"Sticker Pack (10pcs)",    cat:"accessories", price:50,   emoji:"🎨", desc:"10 waterproof vinyl stickers. Laptop, bottle, or notebook ready.",            stock:100,hot:false },
+  { id:"m8",  name:"Lanyard",                 cat:"accessories", price:60,   emoji:"🔗", desc:"Woven polyester. UniToken branding. ID card clip included.",                  stock:60, hot:false },
+  // Stationery
+  { id:"m9",  name:"Hardcover Notebook",      cat:"stationery",  price:180,  emoji:"📓", desc:"A5 dotted notebook. 192 pages. UniToken foil-stamp cover.",                  stock:35, hot:false },
+  { id:"m10", name:"Pen Set",                 cat:"stationery",  price:90,   emoji:"🖊️", desc:"3 gel pens in UniToken brand colours. Smooth 0.5mm tip.",                    stock:45, hot:false },
+  { id:"m11", name:"Desk Mat",                cat:"stationery",  price:220,  emoji:"🖱️", desc:"60×30cm extended mouse pad. Blockchain pattern design. Non-slip base.",       stock:25, hot:true  },
+  // Digital
+  { id:"m12", name:"Exclusive Discord Role",  cat:"digital",     price:30,   emoji:"💬", desc:"Unlock the @UniToken Alumni role in the official Discord server.",            stock:999,hot:false },
+  { id:"m13", name:"NFT Profile Badge",       cat:"digital",     price:250,  emoji:"🏅", desc:"Soulbound NFT — proof of UniToken membership. Non-transferable.",            stock:999,hot:true  },
+  { id:"m14", name:"Priority Club Voting",    cat:"digital",     price:100,  emoji:"⭐", desc:"2× voting weight on all governance proposals for 30 days.",                  stock:999,hot:false },
+];
+
+function cartTotal() { return STATE.cart.reduce((s,i)=>s+i.price*i.qty,0); }
+function cartCount() { return STATE.cart.reduce((s,i)=>s+i.qty,0); }
+
+function addToCart(itemId) {
+  const item = MERCH_CATALOG.find(m=>m.id===itemId);
+  if (!item) return;
+  const existing = STATE.cart.find(c=>c.id===itemId);
+  if (existing) { existing.qty++; }
+  else { STATE.cart.push({...item, qty:1}); }
+  toast(`Added ${item.name} to cart 🛒`);
+  render();
+}
+function removeFromCart(itemId) {
+  STATE.cart = STATE.cart.filter(c=>c.id!==itemId);
+  render();
+}
+function changeQty(itemId, delta) {
+  const item = STATE.cart.find(c=>c.id===itemId);
+  if (!item) return;
+  item.qty = Math.max(1, item.qty + delta);
+  render();
+}
+
+async function checkoutCart() {
+  if (STATE.cart.length === 0) { toast("Cart is empty","warn"); return; }
+  const total = cartTotal();
+  const bal   = parseFloat(STATE.tokenBalance) || 0;
+  if (STATE.wallet && bal < total) {
+    toast(`Insufficient tokens. Need ${total} ${STATE.tokenSymbol}, have ${bal.toFixed(0)}`,"err");
+    return;
+  }
+  STATE.buying = true; render();
+  try {
+    // Burn tokens equal to purchase price via SimpleToken.burn()
+    if (STATE.signer && STATE.wallet) {
+      const contract = new ethers.Contract(CONTRACTS.SimpleToken.address, CONTRACTS.SimpleToken.abi, STATE.signer);
+      const parsed   = ethers.utils.parseUnits(String(total), STATE.tokenDecimals);
+      const tx       = await contract.burn(parsed);
+      toast(`Burning ${total} ${STATE.tokenSymbol}... ⏳`);
+      await tx.wait();
+      STATE.txHistory.unshift({ hash:tx.hash, type:"Purchase", amount:total, to:"MerchStore", time:new Date().toLocaleTimeString() });
+      // Log to Supabase
+      await sbInsert("reward_transactions", {
+        user_id: STATE.wallet, club_id: "c1",
+        amount: -total, reason: "Merch Purchase: "+STATE.cart.map(c=>c.name).join(", "),
+        transaction_hash: tx.hash
+      });
+    } else {
+      // Demo mode
+      await new Promise(r=>setTimeout(r,1200));
+    }
+    // Save order
+    const order = {
+      id: `ord${Date.now()}`,
+      items: [...STATE.cart],
+      total,
+      status: "confirmed",
+      date: new Date().toLocaleDateString(),
+      txHash: STATE.txHistory[0]?.hash || "demo"
+    };
+    STATE.orders.unshift(order);
+    STATE.cart = [];
+    toast(`✓ Order confirmed! ${total} ${STATE.tokenSymbol||"tokens"} spent`);
+    closeModal();
+    await loadContractData();
+  } catch(e) { toast(e.reason || e.message,"err"); }
+  STATE.buying = false; render();
+}
+
+function renderMerch() {
+  const f   = STATE.merchFilter;
+  const cats = [
+    { id:"all",        label:"All Items",    icon:"◫" },
+    { id:"apparel",    label:"Apparel",      icon:"👕" },
+    { id:"accessories",label:"Accessories",  icon:"📌" },
+    { id:"stationery", label:"Stationery",   icon:"📓" },
+    { id:"digital",    label:"Digital",      icon:"⭐" },
+  ];
+  const filtered = f==="all" ? MERCH_CATALOG : MERCH_CATALOG.filter(m=>m.cat===f);
+  const balance  = parseFloat(STATE.tokenBalance)||0;
+  const cc       = cartCount();
+
+  return `
+  <div class="ph mb4">
+    <div>
+      <div class="ph-title">Merch Store</div>
+      <div class="ph-sub">Spend your ${STATE.tokenSymbol||"tokens"} · Purchases burn tokens via SimpleToken.burn()</div>
+    </div>
+    <div class="flex gap2 aic">
+      ${STATE.wallet
+        ? `<span style="font-size:11px;color:var(--gold);font-weight:700">◈ Balance: ${parseFloat(STATE.tokenBalance).toFixed(0)||0} ${STATE.tokenSymbol}</span>`
+        : `<span style="font-size:10px;color:var(--text3)">Connect wallet to see balance</span>`}
+      <button class="btn ${cc>0?"bp":"bo"} btn-sm" onclick="openModal('cart')">
+        🛒 Cart ${cc>0?`<span style="background:var(--ink);color:var(--teal);padding:1px 6px;border-radius:6px;font-size:10px">${cc}</span>`:""}
+      </button>
+    </div>
+  </div>
+  <div class="pb">
+    ${!STATE.wallet ? `<div class="alert a-info">ℹ Connect your wallet to purchase. In demo mode, purchases simulate the burn transaction.</div>` : ""}
+    ${STATE.wallet && !STATE.isCorrectNetwork ? `<div class="net-warn">⚠ Switch to Shardeum to enable on-chain token burns for purchases.</div>` : ""}
+
+    <!-- Category Filter -->
+    <div class="flex gap2 mb5" style="flex-wrap:wrap">
+      ${cats.map(c=>`
+      <button onclick="setMerchFilter('${c.id}')" class="btn ${f===c.id?"bp":"bo"} btn-sm">
+        ${c.icon} ${c.label}
+        ${c.id!=="all"?`<span style="font-size:9px;opacity:.6">${MERCH_CATALOG.filter(m=>m.cat===c.id).length}</span>`:""}
+      </button>`).join("")}
+    </div>
+
+    <!-- Product Grid -->
+    <div class="g4" style="gap:16px;margin-bottom:32px">
+      ${filtered.map(item=>{
+        const inCart  = STATE.cart.find(c=>c.id===item.id);
+        const canBuy  = !STATE.wallet || balance >= item.price;
+        return `
+        <div class="merch-card" style="
+          background:var(--surface);border:1px solid ${item.hot?"rgba(245,158,11,.25)":"var(--border)"};
+          border-radius:14px;overflow:hidden;transition:all .2s;
+          position:relative;display:flex;flex-direction:column;
+        " onmouseenter="this.style.transform='translateY(-3px)';this.style.borderColor='rgba(56,189,248,.3)'"
+           onmouseleave="this.style.transform='';this.style.borderColor='${item.hot?"rgba(245,158,11,.25)":"var(--border)"}'">
+          ${item.hot ? `<div style="position:absolute;top:10px;right:10px;background:var(--gold);color:var(--ink);font-size:8px;font-weight:700;padding:2px 7px;border-radius:6px;letter-spacing:1px;z-index:1">HOT</div>` : ""}
+          <!-- Product Image Area -->
+          <div style="
+            height:130px;display:flex;align-items:center;justify-content:center;
+            background:linear-gradient(135deg,var(--surface2),var(--surface3));
+            font-size:52px;position:relative;
+          ">
+            ${item.emoji}
+            <div style="position:absolute;bottom:8px;right:8px">
+              <span class="badge ${item.cat==="digital"?"b-purple":item.cat==="apparel"?"b-teal":item.cat==="accessories"?"b-gold":"b-green"}" style="font-size:8px">${item.cat}</span>
+            </div>
+          </div>
+          <!-- Info -->
+          <div style="padding:14px;flex:1;display:flex;flex-direction:column;gap:8px">
+            <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;line-height:1.2">${item.name}</div>
+            <div style="font-size:10px;color:var(--text3);line-height:1.5;flex:1">${item.desc}</div>
+            <div class="flex jb aic" style="margin-top:4px">
+              <div>
+                <span style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--gold)">${item.price}</span>
+                <span style="font-size:10px;color:var(--text3);margin-left:3px">${STATE.tokenSymbol||"tokens"}</span>
+              </div>
+              <span style="font-size:9px;color:var(--text3)">${item.stock<20?"Only "+item.stock+" left":""}</span>
+            </div>
+            ${inCart
+              ? `<div class="flex aic gap2">
+                  <button class="btn bg btn-xs" onclick="changeQty('${item.id}',-1)">−</button>
+                  <span style="font-size:12px;font-weight:700;flex:1;text-align:center">${inCart.qty}</span>
+                  <button class="btn bg btn-xs" onclick="changeQty('${item.id}',1)">+</button>
+                  <button class="btn bdr btn-xs" onclick="removeFromCart('${item.id}')">✕</button>
+                </div>`
+              : `<button class="btn ${canBuy?"bp":"bo"} btn-sm w100"
+                  onclick="addToCart('${item.id}')"
+                  ${!canBuy?"title='Not enough tokens'":""}>
+                  ${canBuy?"+ Add to Cart":"⚠ Need "+item.price+" tokens"}
+                </button>`}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+
+    <!-- Order History -->
+    ${STATE.orders.length > 0 ? `
+    <div class="card">
+      <div class="card-title">Order History</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Order ID</th><th>Items</th><th>Total Spent</th><th>Date</th><th>Status</th><th>Tx Hash</th></tr></thead>
+          <tbody>
+            ${STATE.orders.map(o=>`
+            <tr>
+              <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3)">${o.id}</td>
+              <td style="font-size:11px">${o.items.map(i=>i.name+"×"+i.qty).join(", ")}</td>
+              <td><span style="color:var(--red2);font-weight:700">−${o.total}</span> <span style="font-size:9px;color:var(--text3)">${STATE.tokenSymbol}</span></td>
+              <td style="color:var(--text3)">${o.date}</td>
+              <td><span class="badge b-green">${o.status}</span></td>
+              <td class="txhash" onclick="window.open('https://explorer-mezame.shardeum.org/tx/${o.txHash}','_blank')">${o.txHash.slice(0,16)}...↗</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>` : ""}
+  </div>`;
+}
+
+function setMerchFilter(f) { STATE.merchFilter = f; render(); }
+window.setMerchFilter  = setMerchFilter;
+window.addToCart       = addToCart;
+window.removeFromCart  = removeFromCart;
+window.changeQty       = changeQty;
+window.checkoutCart    = checkoutCart;
+
+// ── HISTORY PAGE ─────────────────────────────────────────────────
+function renderHistory() {
+  const demoTxs = [
+    { hash:"0xabc001...",type:"Mint",   amount:200, to:"0xA1b2...",time:"2025-03-20" },
+    { hash:"0xabc002...",type:"Transfer",amount:20, to:"0xB3c4...",time:"2025-03-18" },
+    { hash:"0xabc003...",type:"Burn",   amount:50,  to:"—",        time:"2025-03-15" },
+  ];
+  const all = [...STATE.txHistory.map(t=>({...t})), ...demoTxs];
+  return `
+  <div class="ph mb4">
+    <div><div class="ph-title">Transaction History</div><div class="ph-sub">On-chain txs + Supabase logs</div></div>
+  </div>
+  <div class="pb">
+    <div class="card">
+      <div class="card-title">All Transactions</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Type</th><th>Amount</th><th>To / From</th><th>Date / Time</th><th>Tx Hash</th><th>Source</th></tr></thead>
+          <tbody>
+            ${all.map(tx=>`
+            <tr>
+              <td><span class="badge ${tx.type==="Mint"?"b-green":tx.type==="Burn"?"b-red":tx.type==="Store"?"b-teal":"b-purple"}">${tx.type}</span></td>
+              <td style="font-weight:700;color:var(--green)">${tx.amount}</td>
+              <td style="font-size:10px;color:var(--text2)">${String(tx.to).slice(0,18)}${String(tx.to).length>18?"...":""}</td>
+              <td style="color:var(--text3);font-size:10px">${tx.time||"—"}</td>
+              <td class="txhash" onclick="window.open('https://explorer-mezame.shardeum.org/tx/${tx.hash}','_blank')">${tx.hash.slice(0,20)}...↗</td>
+              <td><span class="badge ${tx.hash.startsWith("0xabc")?"b-gray":"b-teal"}">${tx.hash.startsWith("0xabc")?"demo":"on-chain"}</span></td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── VOTING PAGE ──────────────────────────────────────────────────
+let userVotes = {};
+function renderVoting() {
+  const proposals = [
+    { id:"p1", title:"Allocate 5,000 CTK to Open Source Fund", club:"Blockchain Society", for:87, against:12, status:"active", ends:"2025-03-28" },
+    { id:"p2", title:"Fund Annual Robotics Championship",       club:"Robotics Club",     for:54, against:8,  status:"active", ends:"2025-03-30" },
+    { id:"p3", title:"Speaker Series Budget Approval",          club:"Debate Union",      for:39, against:5,  status:"passed", ends:"2025-03-10" },
+  ];
+  return `
+  <div class="ph mb4">
+    <div><div class="ph-title">Governance</div><div class="ph-sub">Vote on proposals · earn +5 ${STATE.tokenSymbol} per vote via mint()</div></div>
+  </div>
+  <div class="pb">
+    ${proposals.map(p=>{
+      const total=p.for+p.against, pct=Math.round(p.for/total*100);
+      const voted=userVotes[p.id];
+      return `
+      <div class="card mb4">
+        <div class="flex jb aic mb3">
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:3px">${p.title}</div>
+            <div style="font-size:10px;color:var(--text3)">${p.club} · Ends ${p.ends}</div>
+          </div>
+          <span class="badge ${p.status==="active"?"b-teal":"b-green"}">${p.status}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+          <div class="flex aic gap2">
+            <span style="font-size:10px;width:50px;color:var(--green)">For</span>
+            <div class="progress" style="flex:1"><div class="progress-fill pf-green" style="width:${pct}%"></div></div>
+            <span style="font-size:10px;width:30px;text-align:right;color:var(--text2)">${p.for}</span>
+          </div>
+          <div class="flex aic gap2">
+            <span style="font-size:10px;width:50px;color:var(--red2)">Against</span>
+            <div class="progress" style="flex:1"><div class="progress-fill pf-red" style="width:${100-pct}%"></div></div>
+            <span style="font-size:10px;width:30px;text-align:right;color:var(--text2)">${p.against}</span>
+          </div>
+        </div>
+        ${p.status==="active"?
+          voted?`<span class="badge b-teal">✓ Voted ${voted} · +5 ${STATE.tokenSymbol} rewarded</span>`:
+          `<div class="flex gap2">
+            <button class="btn bgs" onclick="castVote('${p.id}','for')">✓ Vote For</button>
+            <button class="btn bdr" onclick="castVote('${p.id}','against')">✕ Vote Against</button>
+          </div>`:
+          `<span class="badge b-green">✓ Proposal Passed</span>`}
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+async function castVote(proposalId, type) {
+  userVotes[proposalId] = type;
+  // Award 5 tokens via mint
+  if (STATE.wallet && STATE.signer) {
+    await txMint(STATE.wallet, "5");
+  } else {
+    toast(`Vote cast! Would mint +5 ${STATE.tokenSymbol} on-chain (connect wallet)`, "warn");
+  }
+  render();
+}
+
+// ── CLUB ADMIN PAGE ──────────────────────────────────────────────
+function renderClubAdmin() {
+  return `
+  <div class="ph mb4">
+    <div><div class="ph-title">Club Admin</div><div class="ph-sub">Manage clubs, tokens, and distribution rules</div></div>
+    <button class="btn bp btn-sm" onclick="openModal('create-club')">+ New Club</button>
+  </div>
+  <div class="pb">
+    <div class="g3">
+      ${STATE.clubs.map((c,i)=>`
+      <div class="card" style="border-top:2px solid ${["var(--teal)","var(--green)","var(--gold)"][i%3]}">
+        <div class="flex aic gap3 mb3">
+          <div class="ti" style="background:linear-gradient(135deg,${["#0ea5e9,#8b5cf6","#10b981,#0ea5e9","#f59e0b,#ef4444"][i%3]})">${c.symbol[0]}</div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700">${c.name}</div>
+            <span class="badge ${c.status==="active"?"b-green":"b-gold"}">${c.status}</span>
+          </div>
+        </div>
+        <div style="font-size:10px;color:var(--text3);margin-bottom:12px;line-height:1.6">${c.desc}</div>
+        <div class="flex jb" style="font-size:10px;color:var(--text3);margin-bottom:12px">
+          <span>Symbol: <strong style="color:var(--teal)">${c.symbol}</strong></span>
+          <span>Supply: <strong style="color:var(--text2)">${c.supply.toLocaleString()}</strong></span>
+          <span>Members: <strong>${c.members}</strong></span>
+        </div>
+        <div class="flex gap2">
+          <button class="btn bo btn-xs w100" onclick="toast('Viewing ${c.name} contract')">Contract</button>
+          <button class="btn bp btn-xs w100" onclick="nav('mint')">Mint</button>
+        </div>
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
+
+// ── CAMPUS ADMIN ─────────────────────────────────────────────────
+function renderCampusAdmin() {
+  return `
+  <div class="ph mb4">
+    <div><div class="ph-title">Campus Admin</div><div class="ph-sub">Platform health, audit logs & oversight</div></div>
+    <div class="flex gap2">
+      <button class="btn bo btn-sm" onclick="toast('Audit log exported')">Export Logs</button>
+      <button class="btn bdr btn-sm" onclick="toast('Emergency pause requires multisig approval')">⏸ Pause</button>
+    </div>
+  </div>
+  <div class="pb">
+    <div class="stats-grid mb5">
+      ${[
+        {l:"Total Clubs",    v:STATE.clubs.length, c:"sc-teal",   vc:"sv-teal"},
+        {l:"Active Users",   v:"1,247",            c:"sc-gold",   vc:"sv-gold"},
+        {l:"Tokens Minted",  v:shortNum(STATE.tokenTotalSupply)||"—", c:"sc-green",  vc:"sv-green"},
+        {l:"Open Proposals", v:"2",                c:"sc-purple", vc:"sv-purple"},
+      ].map(s=>`
+      <div class="stat-card ${s.c}">
+        <div class="stat-label">${s.l}</div>
+        <div class="stat-val ${s.vc}" style="font-size:28px">${s.v}</div>
+      </div>`).join("")}
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Audit Log</div>
+        ${[
+          ["SimpleToken deployed","3 min ago","deploy"],
+          ["200 CTK minted → 0xA1b2...","18 min ago","mint"],
+          ["Governance vote cast","1 hr ago","vote"],
+          ["SimpleStorage.store(42) called","2 hrs ago","store"],
+          ["New club PHOTO registered","6 hrs ago","register"],
+        ].map(([e,t,type])=>`
+        <div class="flex jb aic" style="padding:8px 0;border-bottom:1px solid var(--border);font-size:11px">
+          <div class="flex gap2 aic">
+            <span class="badge ${type==="deploy"?"b-purple":type==="mint"?"b-teal":type==="vote"?"b-gold":"b-gray"}" style="font-size:8px">${type}</span>
+            <span style="color:var(--text2)">${e}</span>
+          </div>
+          <span style="color:var(--text3);font-size:9px">${t}</span>
+        </div>`).join("")}
+      </div>
+
+      <div class="card">
+        <div class="card-title">Club Registry</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Club</th><th>Token</th><th>Members</th><th>Status</th></tr></thead>
+            <tbody>
+              ${STATE.clubs.map(c=>`
+              <tr>
+                <td style="font-weight:700">${c.name}</td>
+                <td><span class="badge b-teal">${c.symbol}</span></td>
+                <td>${c.members}</td>
+                <td><span class="badge ${c.status==="active"?"b-green":"b-gold"}">${c.status}</span></td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── COMPLIANCE PAGE ──────────────────────────────────────────────
+function renderCompliance() {
+  return `
+  <div class="ph mb4">
+    <div><div class="ph-title">Compliance</div><div class="ph-sub">FERPA/GDPR status & smart contract security</div></div>
+  </div>
+  <div class="pb">
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">FERPA / GDPR Checklist</div>
+        ${[
+          [true, "PII stored only in Supabase — not on Shardeum"],
+          [true, "Wallet addresses are pseudonymous (no names on-chain)"],
+          [true, "Supabase RLS policies enabled on all tables"],
+          [true, "Student data deletion available on request"],
+          [true, "No personal data passed to SimpleToken/SimpleStorage"],
+          [false,"Annual privacy audit completed"],
+          [false,"Data Processing Agreement (DPA) with university"],
+        ].map(([ok,l])=>`
+        <div class="flex aic gap3" style="padding:9px 0;border-bottom:1px solid var(--border);font-size:11px">
+          <span style="color:${ok?"var(--green)":"var(--red2)"};font-size:14px">${ok?"✓":"✕"}</span>
+          <span style="color:${ok?"var(--text2)":"var(--text3)"}">${l}</span>
+        </div>`).join("")}
+      </div>
+
+      <div class="card">
+        <div class="card-title">Smart Contract Security</div>
+        ${[
+          [true, "SimpleToken: ERC-20 standard implementation"],
+          [true, "SimpleStorage: Minimal attack surface (store/retrieve only)"],
+          [true, "Non-custodial: students own their keys & tokens"],
+          [true, "Shardeum EVM: low gas, high throughput"],
+          [false,"External smart contract audit completed"],
+          [false,"Bug bounty program active"],
+          [false,"Emergency pause multisig deployed"],
+        ].map(([ok,l])=>`
+        <div class="flex aic gap3" style="padding:9px 0;border-bottom:1px solid var(--border);font-size:11px">
+          <span style="color:${ok?"var(--green)":"var(--gold)"};font-size:14px">${ok?"✓":"⚠"}</span>
+          <span style="color:var(--text2)">${l}</span>
+        </div>`).join("")}
+      </div>
+
+      <div class="card span2">
+        <div class="card-title">Supabase Schema — SQL</div>
+        <div class="codeblock">
+          <pre>-- UniToken Supabase schema (run in SQL Editor)
+
+CREATE TABLE clubs (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name         VARCHAR(255) NOT NULL,
+  token_symbol VARCHAR(10),
+  description  TEXT,
+  max_supply   NUMERIC(38,0),
+  status       VARCHAR(20) DEFAULT 'pending',
+  members      INT DEFAULT 0,
+  created_at   TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE users (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email          VARCHAR(255) UNIQUE NOT NULL,
+  full_name      VARCHAR(255),
+  wallet_address VARCHAR(66) UNIQUE,
+  campus_role    VARCHAR(50) DEFAULT 'student',
+  created_at     TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE reward_transactions (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id          TEXT,                  -- wallet address
+  club_id          UUID REFERENCES clubs(id),
+  amount           NUMERIC(38,0),
+  reason           TEXT,
+  transaction_hash VARCHAR(100),          -- Shardeum tx hash
+  created_at       TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE voting_records (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     TEXT,
+  proposal_id VARCHAR(100),
+  vote_type   VARCHAR(20),
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Row-Level Security
+ALTER TABLE clubs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public read clubs"    ON clubs FOR SELECT USING (true);
+CREATE POLICY "Auth insert clubs"    ON clubs FOR INSERT WITH CHECK (auth.role()='authenticated');
+
+ALTER TABLE reward_transactions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Own tx read"   ON reward_transactions FOR SELECT USING (user_id = auth.uid()::text);
+CREATE POLICY "Service insert" ON reward_transactions FOR INSERT WITH CHECK (true);
+
+ALTER TABLE voting_records ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Own votes" ON voting_records FOR SELECT USING (user_id = auth.uid()::text);</pre>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── MODALS ───────────────────────────────────────────────────────
+function renderModal() {
+  const m = STATE.activeModal;
+  if (m === "transfer") return `
+  <div class="overlay" id="overlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <button class="modal-x" onclick="closeModal()">✕</button>
+      <div class="modal-title">Transfer Tokens</div>
+      <div class="modal-sub">Calls SimpleToken.transfer() on Shardeum</div>
+      <div class="fg"><label class="fl">Recipient *</label><input class="fi" id="m-to" placeholder="0x..." /></div>
+      <div class="fg"><label class="fl">Amount (${STATE.tokenSymbol}) *</label><input class="fi" id="m-amt" type="number" placeholder="10" /></div>
+      <div class="flex gap2 mt4">
+        <button class="btn bg w100" onclick="closeModal()">Cancel</button>
+        <button class="btn bp w100" id="m-btn" onclick="modalTransfer()">⟶ Transfer</button>
+      </div>
+    </div>
+  </div>`;
+  if (m === "burn") return `
+  <div class="overlay" id="overlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <button class="modal-x" onclick="closeModal()">✕</button>
+      <div class="modal-title">Burn Tokens</div>
+      <div class="modal-sub">Calls SimpleToken.burn() — irreversible</div>
+      <div class="alert a-warn">⚠ Burned tokens are permanently destroyed.</div>
+      <div class="fg"><label class="fl">Amount to Burn *</label><input class="fi" id="m-burn-amt" type="number" placeholder="50" /></div>
+      <div class="flex gap2 mt4">
+        <button class="btn bg w100" onclick="closeModal()">Cancel</button>
+        <button class="btn bdr w100" onclick="modalBurn()">◆ Burn</button>
+      </div>
+    </div>
+  </div>`;
+  if (m === "create-club") return `
+  <div class="overlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <button class="modal-x" onclick="closeModal()">✕</button>
+      <div class="modal-title">Register New Club</div>
+      <div class="modal-sub">Saved to Supabase · token deployed on Shardeum</div>
+      <div class="fg"><label class="fl">Club Name *</label><input class="fi" id="cl-name" placeholder="Photography Society" /></div>
+      <div class="frow">
+        <div class="fg" style="flex:1"><label class="fl">Symbol *</label><input class="fi" id="cl-sym" placeholder="PHOTO" maxlength="10" /></div>
+        <div class="fg" style="flex:1"><label class="fl">Max Supply *</label><input class="fi" id="cl-supply" type="number" placeholder="500000" /></div>
+      </div>
+      <div class="fg"><label class="fl">Description</label><textarea class="fi" id="cl-desc" placeholder="What is your club about?"></textarea></div>
+      <div class="flex gap2 mt4">
+        <button class="btn bg w100" onclick="closeModal()">Cancel</button>
+        <button class="btn bp w100" onclick="modalCreateClub()">◈ Create Club</button>
+      </div>
+    </div>
+  </div>`;
+  if (m === "cart") {
+    const total = cartTotal();
+    const bal   = parseFloat(STATE.tokenBalance)||0;
+    const canAfford = !STATE.wallet || bal >= total;
+    return `
+  <div class="overlay" onclick="closeModal()">
+    <div class="modal" style="max-width:520px" onclick="event.stopPropagation()">
+      <button class="modal-x" onclick="closeModal()">✕</button>
+      <div class="modal-title">🛒 Your Cart</div>
+      <div class="modal-sub">Token burn executes SimpleToken.burn(${total}) on checkout</div>
+      ${STATE.cart.length===0 ? `
+        <div style="text-align:center;padding:32px;color:var(--text3)">
+          <div style="font-size:40px;margin-bottom:12px">🛒</div>
+          <div style="font-size:13px">Your cart is empty</div>
+          <button class="btn bo btn-sm mt4" onclick="closeModal();nav('merch')">Browse Store</button>
+        </div>` : `
+        <!-- Cart items -->
+        <div style="max-height:320px;overflow-y:auto;margin-bottom:14px">
+          ${STATE.cart.map(item=>`
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)">
+            <div style="font-size:28px;width:40px;text-align:center">${item.emoji}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:12px;font-weight:700;margin-bottom:2px">${item.name}</div>
+              <div style="font-size:10px;color:var(--text3)">${item.price} ${STATE.tokenSymbol||"tokens"} each</div>
+            </div>
+            <div class="flex aic gap2">
+              <button class="btn bg btn-xs" onclick="changeQty('${item.id}',-1)">−</button>
+              <span style="font-size:12px;font-weight:700;min-width:20px;text-align:center">${item.qty}</span>
+              <button class="btn bg btn-xs" onclick="changeQty('${item.id}',1)">+</button>
+            </div>
+            <div style="text-align:right;min-width:60px">
+              <div style="font-size:13px;font-weight:700;color:var(--gold)">${item.price*item.qty}</div>
+              <button class="btn bdr btn-xs mt4" onclick="removeFromCart('${item.id}')">Remove</button>
+            </div>
+          </div>`).join("")}
+        </div>
+        <!-- Summary -->
+        <div style="background:var(--surface2);border-radius:10px;padding:14px;margin-bottom:14px">
+          <div class="flex jb aic mb3">
+            <span style="font-size:11px;color:var(--text3)">Subtotal</span>
+            <span style="font-size:13px;font-weight:700">${total} ${STATE.tokenSymbol||"tokens"}</span>
+          </div>
+          <div class="flex jb aic mb3">
+            <span style="font-size:11px;color:var(--text3)">Your Balance</span>
+            <span style="font-size:13px;font-weight:700;color:${canAfford?"var(--green)":"var(--red2)"}">${parseFloat(STATE.tokenBalance).toFixed(0)||"—"} ${STATE.tokenSymbol||"tokens"}</span>
+          </div>
+          <div class="divider" style="margin:10px 0"></div>
+          <div class="flex jb aic">
+            <span style="font-size:11px;color:var(--text3)">Tokens burned on checkout</span>
+            <span style="font-size:15px;font-weight:700;color:var(--red2)">−${total}</span>
+          </div>
+        </div>
+        ${!canAfford ? `<div class="alert a-err">✕ Insufficient tokens. Earn more through events, voting, or volunteering.</div>` : ""}
+        <div class="alert a-warn">⚠ Purchases call <code>SimpleToken.burn(${total})</code> — tokens are permanently destroyed.</div>
+        <div class="flex gap2">
+          <button class="btn bg w100" onclick="closeModal()">Keep Shopping</button>
+          <button class="btn bp w100" onclick="checkoutCart()" ${!canAfford||STATE.buying?"disabled":""}>
+            ${STATE.buying?`<span class="spin"></span> Processing...`:`◆ Burn & Confirm (${total} ${STATE.tokenSymbol||"tokens"})`}
+          </button>
+        </div>`}
+    </div>
+  </div>`;
+  }
+  return "";
+}
+
+function openModal(type) { STATE.activeModal = type; render(); }
+function closeModal()    { STATE.activeModal = null; render(); }
+
+async function modalTransfer() {
+  const to  = document.getElementById("m-to")?.value;
+  const amt = document.getElementById("m-amt")?.value;
+  if (!to||!amt) { toast("Fill all fields","warn"); return; }
+  closeModal();
+  await txTransfer(to, amt);
+}
+async function modalBurn() {
+  const amt = document.getElementById("m-burn-amt")?.value;
+  if (!amt) { toast("Enter amount","warn"); return; }
+  closeModal();
+  await txBurn(amt);
+}
+async function modalCreateClub() {
+  const name   = document.getElementById("cl-name")?.value;
+  const sym    = document.getElementById("cl-sym")?.value?.toUpperCase();
+  const supply = document.getElementById("cl-supply")?.value;
+  const desc   = document.getElementById("cl-desc")?.value;
+  if (!name||!sym||!supply) { toast("Fill required fields","warn"); return; }
+  const club = { id:`c${Date.now()}`, name, symbol:sym, supply:parseInt(supply), desc:desc||"", status:"pending", members:1 };
+  STATE.clubs.push(club);
+  await sbInsert("clubs", { name, token_symbol:sym, max_supply:parseInt(supply), description:desc, status:"pending" });
+  toast(`Club "${name}" registered!`);
+  closeModal();
+}
+
+// ── HANDLER WRAPPERS ─────────────────────────────────────────────
+function handleTransfer() {
+  const to  = document.getElementById("transfer-to")?.value;
+  const amt = document.getElementById("transfer-amt")?.value;
+  if (!to||!amt) { toast("Fill recipient and amount","warn"); return; }
+  txTransfer(to, amt);
+}
+function handleMint() {
+  const to  = document.getElementById("mint-to")?.value;
+  const amt = document.getElementById("mint-amt")?.value;
+  if (!to||!amt) { toast("Fill recipient and amount","warn"); return; }
+  txMint(to, amt);
+}
+function handleBurn() {
+  const amt = document.getElementById("burn-amt")?.value;
+  if (!amt) { toast("Enter amount to burn","warn"); return; }
+  txBurn(amt);
+}
+function handleStore() {
+  const val = document.getElementById("store-val")?.value;
+  if (!val) { toast("Enter a value to store","warn"); return; }
+  txStore(parseInt(val));
+}
+function handleMintPop() {
+  const to     = document.getElementById("pop-to")?.value;
+  const amt    = document.getElementById("pop-amt")?.value;
+  const reason = document.getElementById("pop-reason")?.value;
+  if (!to||!amt) { toast("Fill wallet and amount","warn"); return; }
+  txMint(to, amt);
+}
+
+// ── NAV ──────────────────────────────────────────────────────────
+function nav(id) { STATE.activeNav = id; render(); }
+
+// ── ATTACH EVENTS ────────────────────────────────────────────────
+function attachApp() {
+  document.querySelectorAll("[data-nav]").forEach(btn => {
+    btn.addEventListener("click", () => nav(btn.dataset.nav));
+  });
+  const cw = document.getElementById("connect-wallet");
+  if (cw) cw.addEventListener("click", connectWallet);
+  const lc = document.getElementById("load-contracts");
+  if (lc) lc.addEventListener("click", loadContractData);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════════
+window.connectWallet    = connectWallet;
+window.switchToShardeum = switchToShardeum;
+window.loadContractData = loadContractData;
+window.nav              = nav;
+window.openModal        = openModal;
+window.closeModal       = closeModal;
+window.modalTransfer    = modalTransfer;
+window.modalBurn        = modalBurn;
+window.modalCreateClub  = modalCreateClub;
+window.handleTransfer   = handleTransfer;
+window.handleMint       = handleMint;
+window.handleBurn       = handleBurn;
+window.handleStore      = handleStore;
+window.handleMintPop    = handleMintPop;
+window.castVote         = castVote;
+window.copy             = copy;
+window.toast            = toast;
+window.shortNum         = shortNum;
+
+// Listen for account/chain changes
+if (window.ethereum) {
+  window.ethereum.on("accountsChanged", (accounts) => {
+    if (accounts.length) {
+      STATE.wallet = accounts[0];
+      STATE.walletShort = accounts[0].slice(0,6)+"..."+accounts[0].slice(-4);
+    } else {
+      STATE.wallet = null; STATE.walletShort = null;
+    }
+    render();
+  });
+  window.ethereum.on("chainChanged", (chainId) => {
+    STATE.chainId = parseInt(chainId, 16);
+    STATE.isCorrectNetwork = (STATE.chainId === 8082);
+    if (STATE.wallet) loadContractData();
+    render();
+  });
+}
+
+render();
+</script>
+</body>
+</html>
